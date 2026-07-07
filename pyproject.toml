@@ -1,0 +1,8 @@
+[project]
+name = "appzip-repro"
+version = "0.1.0"
+description = "Minimal repro: flet build desktop fails with missing app/app.zip asset on flet 0.86.0.dev1"
+requires-python = ">=3.10"
+dependencies = [
+    "flet==0.86.0.dev1",
+]
