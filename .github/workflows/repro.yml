@@ -32,6 +32,20 @@ jobs:
         with:
           flutter-version: 3.44.4
 
+      # Release wheels get flet_version / flutter_version stamped by flet's
+      # CI; a plain source install leaves them empty and flet build cannot
+      # resolve the required Flutter SDK. Stamp them the same way.
+      - name: Stamp versions like flet CI
+        run: |
+          python - << 'EOF'
+          from pathlib import Path
+          p = Path("flet-src/sdk/python/packages/flet/src/flet/version.py")
+          s = p.read_text()
+          s = s.replace('flet_version = ""', 'flet_version = "0.86.0.dev999"')
+          s = s.replace('flutter_version = ""', 'flutter_version = "3.44.4"')
+          p.write_text(s)
+          EOF
+
       - name: Install flet and flet-cli from source
         run: pip install pyyaml ./flet-src/sdk/python/packages/flet ./flet-src/sdk/python/packages/flet-cli
 
