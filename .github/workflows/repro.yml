@@ -61,10 +61,17 @@ jobs:
           echo "=== patched pubspec flutter section ==="
           sed -n '/^flutter:/,$p' "template-sim/{{cookiecutter.out_dir}}/pubspec.yaml" | head -20
 
+      # serious_python packages the whole app directory; build from a clean
+      # copy so the flet-src checkout (whose cookiecutter templates are not
+      # valid Python) is not swept into the bundle.
       - name: flet build macos from simulated template
-        run: flet build macos --template template-sim --no-rich-output -vv
+        run: |
+          mkdir app-isolated
+          cp main.py pyproject.toml app-isolated/
+          cd app-isolated
+          flet build macos --template ../template-sim --no-rich-output -vv
 
       - name: Verify app bundle
         run: |
-          ls build/macos
-          test -d build/macos/*.app
+          ls app-isolated/build/macos
+          test -d app-isolated/build/macos/*.app
