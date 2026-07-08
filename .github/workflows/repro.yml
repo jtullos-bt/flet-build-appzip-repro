@@ -1,14 +1,28 @@
 name: Repro
 
+# This branch tests the UNRELEASED upstream fix (flet-dev/flet#6654, merged
+# 2026-07-07): install flet + flet-cli from flet main, simulate the release
+# pipeline's template packaging (same patch script the CI runs), and build
+# desktop against that template. Green here predicts the next dev release
+# fixes the app.zip failure demonstrated on the main branch of this repo.
 on:
   workflow_dispatch:
   push:
+
+env:
+  FLET_SHA: 1ba0abea0ab458bf7b32dafff044e9eeb29e33c7
 
 jobs:
   build:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          repository: flet-dev/flet
+          ref: 1ba0abea0ab458bf7b32dafff044e9eeb29e33c7
+          path: flet-src
 
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
@@ -18,8 +32,25 @@ jobs:
         with:
           flutter-version: 3.44.4
 
-      - name: Install flet
-        run: pip install "flet[cli]==0.86.0.dev1"
+      - name: Install flet and flet-cli from source
+        run: pip install pyyaml ./flet-src/sdk/python/packages/flet ./flet-src/sdk/python/packages/flet-cli
 
-      - name: flet build macos
-        run: flet build macos --no-rich-output
+      - name: Simulate release template packaging
+        run: |
+          cp -R "flet-src/sdk/python/templates/build" template-sim
+          python flet-src/.github/scripts/patch_pubspec_version.py \
+            "template-sim/{{cookiecutter.out_dir}}/pubspec.yaml" \
+            --dependencies-only \
+            --git-ref "$FLET_SHA" \
+            --git-url "https://github.com/flet-dev/flet.git" \
+            --git-path "packages/flet"
+          echo "=== patched pubspec flutter section ==="
+          sed -n '/^flutter:/,$p' "template-sim/{{cookiecutter.out_dir}}/pubspec.yaml" | head -20
+
+      - name: flet build macos from simulated template
+        run: flet build macos --template template-sim --no-rich-output
+
+      - name: Verify app bundle
+        run: |
+          ls build/macos
+          test -d build/macos/*.app
