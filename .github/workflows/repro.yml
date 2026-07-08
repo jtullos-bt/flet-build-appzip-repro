@@ -62,7 +62,7 @@ jobs:
           sed -n '/^flutter:/,$p' "template-sim/{{cookiecutter.out_dir}}/pubspec.yaml" | head -20
 
       - name: flet build macos from simulated template
-        run: flet build macos --template template-sim --no-rich-output
+        run: flet build macos --template template-sim --no-rich-output -vv
 
       - name: Verify app bundle
         run: |
